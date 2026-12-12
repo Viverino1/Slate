@@ -175,12 +175,8 @@ struct ToolDock: View {
     private var pencilButton: some View {
         let isSelected = tool == .pencil
         let isDark = colorScheme == .dark
-        let activeFill = Color(uiColor: inkColor.uiColor(dark: isDark))
-        let iconColor: Color = if isSelected {
-            (isDark && inkColor == .adaptive) ? Color(white: 0.12) : .white
-        } else {
-            .primary
-        }
+        let inkSwatch = Color(uiColor: inkColor.uiColor(dark: isDark))
+        let iconColor: Color = isSelected ? Color(white: 0.12) : .primary
 
         return ZStack {
             Image(systemName: "pencil")
@@ -189,13 +185,13 @@ struct ToolDock: View {
                 .frame(width: 38, height: 38)
                 .background {
                     if isSelected {
-                        Circle().fill(activeFill)
+                        selectionHighlight(dark: isDark)
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if !isSelected {
+                    if !isSelected || inkColor != .adaptive {
                         Circle()
-                            .fill(activeFill)
+                            .fill(inkSwatch)
                             .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.75))
                             .frame(width: 8, height: 8)
                             .padding(5)
@@ -306,14 +302,15 @@ struct ToolDock: View {
     }
 
     private func button(_ icon: String, title: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let isDark = colorScheme == .dark
+        return Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(selected ? Color.white : Color.primary)
+                .foregroundStyle(selected ? Color(white: 0.12) : Color.primary)
                 .frame(width: 38, height: 38)
                 .background {
                     if selected {
-                        Circle().fill(Color(red: 0.19, green: 0.34, blue: 0.85))
+                        selectionHighlight(dark: isDark)
                     }
                 }
                 .frame(width: 44, height: 44)
@@ -321,6 +318,16 @@ struct ToolDock: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+    }
+
+    private func selectionHighlight(dark: Bool) -> some View {
+        Circle()
+            .fill(Color.white)
+            .overlay {
+                if !dark {
+                    Circle().strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
+                }
+            }
     }
 
     private func clamped(_ position: CGFloat, half: CGFloat, extent: CGFloat) -> CGFloat {

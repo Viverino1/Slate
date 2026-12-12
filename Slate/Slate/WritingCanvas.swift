@@ -254,7 +254,8 @@ final class WritingCanvas: UIView, UIGestureRecognizerDelegate {
     }
 
     private func drawSelectionOverlay(in context: CGContext) {
-        let accent = UIColor(red: 0.19, green: 0.34, blue: 0.85, alpha: 1)
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let accent = dark ? UIColor.white : UIColor(white: 0.18, alpha: 1)
         if case .lasso(_, let points, _) = selectionAction, points.count > 1 {
             let path = CGMutablePath()
             path.move(to: screenPoint(at: points[0]))
