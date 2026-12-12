@@ -64,9 +64,11 @@ final class SlateScene: UIResponder, UIWindowSceneDelegate {
         browser.startupDocument = startupDocument
         let window = UIWindow(windowScene: scene)
         window.rootViewController = browser
+        window.backgroundColor = UIColor(named: "SplashBackground")
         self.browser = browser
         self.window = window
         window.makeKeyAndVisible()
+        browser.showLaunchSplash(in: window)
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
@@ -88,6 +90,7 @@ final class SlateBrowser: UIDocumentBrowserViewController, UIDocumentBrowserView
     private var activeSession: CanvasSession?
     private var accessURL: URL?
     private var pendingURL: URL?
+    private var launchSplash: UIView?
 
     init() {
         super.init(forOpening: [.slateNote])
@@ -125,9 +128,43 @@ final class SlateBrowser: UIDocumentBrowserViewController, UIDocumentBrowserView
             let localNote = try prepareLocalNotes(createIfEmpty: startupNote == nil)
             if let note = startupNote ?? localNote {
                 openNote(at: note, animated: false)
+            } else {
+                hideLaunchSplash()
             }
         } catch {
+            hideLaunchSplash()
             showError("Notes Couldn’t Be Prepared", error.localizedDescription)
+        }
+    }
+
+    func showLaunchSplash(in window: UIWindow) {
+        guard launchSplash == nil else { return }
+        let overlay = UIView(frame: window.bounds)
+        overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        overlay.backgroundColor = UIColor(named: "SplashBackground")
+
+        let icon = UIImageView(image: UIImage(named: "SplashIcon"))
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        overlay.addSubview(icon)
+        NSLayoutConstraint.activate([
+            icon.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 120),
+            icon.heightAnchor.constraint(equalToConstant: 120)
+        ])
+
+        window.addSubview(overlay)
+        launchSplash = overlay
+    }
+
+    private func hideLaunchSplash() {
+        guard let splash = launchSplash else { return }
+        launchSplash = nil
+        UIView.animate(withDuration: 0.22, delay: 0, options: .curveEaseOut) {
+            splash.alpha = 0
+        } completion: { _ in
+            splash.removeFromSuperview()
         }
     }
 
@@ -230,6 +267,7 @@ final class SlateBrowser: UIDocumentBrowserViewController, UIDocumentBrowserView
                     UserDefaults.standard.removeObject(forKey: "Last Note Bookmark")
                 }
                 isChangingDocument = false
+                hideLaunchSplash()
                 showError("Note Couldn’t Be Opened", "Try opening it again from Files.")
                 openPendingNoteIfNeeded()
                 return
@@ -253,6 +291,7 @@ final class SlateBrowser: UIDocumentBrowserViewController, UIDocumentBrowserView
             })
             editor.modalPresentationStyle = .fullScreen
             present(editor, animated: animated) { [weak self] in
+                self?.hideLaunchSplash()
                 self?.isChangingDocument = false
                 self?.openPendingNoteIfNeeded()
             }
